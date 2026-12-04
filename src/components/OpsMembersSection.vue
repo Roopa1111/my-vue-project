@@ -437,10 +437,23 @@ function formatMetricOrNoData(val: number | null, suffix: string): string {
             <dd class="tabular-nums">
               {{ selectedMember.deviceSyncStatus }}
               <span class="muted-inline">
-                ({{ formatNowTimeStamp(selectedMember.lastSyncDate) ?? 'No sync date' }})
+                ({{
+                  selectedMember.lastSyncDate
+                    ? formatNowTimeStamp(selectedMember.lastSyncDate)
+                    : 'No sync date'
+                }})
               </span>
             </dd>
           </div>
+          <!-- <div class="detail-row">
+            <dt>Device Sync</dt>
+            <dd class="tabular-nums">
+              {{ selectedMember.deviceSyncStatus }}
+              <span class="muted-inline">
+                ({{ selectedMember.lastSyncDate ? formatNowStamp(selectedMember.lastSyncDate) : 'No sync date' }})
+              </span>
+            </dd>
+          </div> -->
           <div class="detail-row">
             <dt>30-Day Steps</dt>
             <dd class="tabular-nums">
