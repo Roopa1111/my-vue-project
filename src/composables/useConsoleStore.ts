@@ -41,19 +41,6 @@ const inviteCodes = ref<InviteCodeRecord[]>(structuredClone(INITIAL_INVITE_CODES
 const isInviteDrawerOpen = ref<boolean>(false)
 const selectedGroupId = ref<string>(INITIAL_GROUPS[0]?.id ?? FALLBACK_GROUP.id)
 
-// export function formatNowStamp(recordedAt?: string): string {
-//   const target = recordedAt ? new Date(recordedAt) : new Date()
-//   const dateToFormat = Number.isNaN(target.getTime()) ? new Date() : target
-
-//   return dateToFormat.toLocaleString('en-IN', {
-//     year: 'numeric',
-//     month: 'short',
-//     day: '2-digit',
-//     hour: '2-digit',
-//     minute: '2-digit',
-//     hour12: false,
-//   })
-// }
 export function formatNowStamp(recordedAt?: string | null): string {
   if (!recordedAt) return 'No data'
 
