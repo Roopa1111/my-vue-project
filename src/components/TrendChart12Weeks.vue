@@ -1,50 +1,50 @@
 <!-- src/components/TrendChart12Weeks.vue -->
 <script setup lang="ts">
-import { computed, ref } from 'vue';
-import type { WeeklyTrendPoint } from '../types/console';
+import { computed, ref } from 'vue'
+import type { WeeklyTrendPoint } from '../types/console'
 
 const props = defineProps<{
-  title: string;
-  subtitle: string;
-  points: WeeklyTrendPoint[];
-}>();
+  title: string
+  subtitle: string
+  points: WeeklyTrendPoint[]
+}>()
 
-type SeriesMode = 'minutes' | 'steps';
-const seriesMode = ref<SeriesMode>('minutes');
+type SeriesMode = 'minutes' | 'steps'
+const seriesMode = ref<SeriesMode>('minutes')
 
 const metricLabel = computed(() =>
   seriesMode.value === 'minutes' ? 'Avg Active Minutes / Week' : 'Avg Daily Steps',
-);
+)
 
-const unitLabel = computed(() => (seriesMode.value === 'minutes' ? 'min' : 'steps'));
+const unitLabel = computed(() => (seriesMode.value === 'minutes' ? 'min' : 'steps'))
 
 const maxValue = computed(() => {
   const values = props.points
     .map((p) => (seriesMode.value === 'minutes' ? p.avgActiveMinutes : p.avgDailySteps))
-    .filter((v): v is number => v !== null);
-  return values.length > 0 ? Math.max(...values) : 1;
-});
+    .filter((v): v is number => v !== null)
+  return values.length > 0 ? Math.max(...values) : 1
+})
 
 function getValue(point: WeeklyTrendPoint): number | null {
-  return seriesMode.value === 'minutes' ? point.avgActiveMinutes : point.avgDailySteps;
+  return seriesMode.value === 'minutes' ? point.avgActiveMinutes : point.avgDailySteps
 }
 
 function getBarHeightPercent(point: WeeklyTrendPoint): number {
-  const val = getValue(point);
-  if (val === null) return 0;
-  return Math.max(8, Math.round((val / maxValue.value) * 100));
+  const val = getValue(point)
+  if (val === null) return 0
+  return Math.max(8, Math.round((val / maxValue.value) * 100))
 }
 
 function formatNumber(val: number | null): string {
-  if (val === null) return 'No data';
-  return `${val.toLocaleString('en-US')} ${unitLabel.value}`;
+  if (val === null) return 'No data'
+  return `${val.toLocaleString('en-US')} ${unitLabel.value}`
 }
 </script>
 
 <template>
   <article class="chart-card">
     <div class="chart-header">
-      <div>
+      <div class="chart-heading">
         <h3 class="chart-title font-display">{{ title }}</h3>
         <p class="chart-subtitle">{{ subtitle }}</p>
       </div>
@@ -76,15 +76,10 @@ function formatNumber(val: number | null): string {
       <span class="meta-unit">Unit: {{ unitLabel }} · Missing weeks marked "No data"</span>
     </div>
 
-    <div class="bars-scroll">
+    <div class="bars-wrapper">
       <div class="bars-grid" role="list" :aria-label="`${title} across 12 weeks`">
-        <div
-          v-for="point in points"
-          :key="point.weekLabel"
-          class="bar-col"
-          role="listitem"
-        >
-          <div class="bar-value tabular-nums">
+        <div v-for="point in points" :key="point.weekLabel" class="bar-col" role="listitem">
+          <div class="bar-value tabular-nums" :title="formatNumber(getValue(point))">
             {{ getValue(point) !== null ? getValue(point)!.toLocaleString('en-US') : 'No data' }}
           </div>
 
@@ -108,11 +103,19 @@ function formatNumber(val: number | null): string {
 
 <style scoped>
 .chart-card {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  padding: var(--space-5);
+  padding: var(--space-4);
   box-shadow: var(--shadow-flat);
+  overflow-x: clip;
+}
+
+.chart-heading {
+  min-width: 0;
 }
 
 .chart-header {
@@ -126,25 +129,29 @@ function formatNumber(val: number | null): string {
   margin: 0;
   font-size: var(--text-xl);
   font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
 .chart-subtitle {
   margin: var(--space-1) 0 0;
   font-size: var(--text-sm);
   color: var(--text-secondary);
+  overflow-wrap: anywhere;
 }
 
 .series-toggle {
   display: inline-flex;
+  /* flex-wrap: wrap; */
   align-self: flex-start;
   padding: 3px;
   border-radius: var(--radius-pill);
   background: var(--bg-subtle);
   border: 1px solid var(--border-subtle);
+  max-width: 100%;
 }
 
 .series-btn {
-  padding: 0 var(--space-3);
+  padding: 4px var(--space-3);
   border: 0;
   border-radius: var(--radius-pill);
   background: transparent;
@@ -172,47 +179,54 @@ function formatNumber(val: number | null): string {
 }
 
 .meta-tag {
-  font-family: var(--font-mono);
+  font-family: var(--font-serif);
   color: var(--text-secondary);
 }
 
-.bars-scroll {
-  overflow-x: auto;
-  padding-bottom: var(--space-2);
+.bars-wrapper {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .bars-grid {
   display: grid;
-  grid-template-columns: repeat(12, minmax(54px, 1fr));
-  gap: var(--space-2);
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 3px;
   align-items: end;
-  min-width: 680px;
+  width: 100%;
 }
 
 .bar-col {
   display: flex;
   flex-direction: column;
   align-items: center;
+  min-width: 0;
   gap: 6px;
 }
 
 .bar-value {
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-family: var(--font-serif);
+  font-size: var(--text-xx);
+  line-height: 1.2;
+  text-align: center;
   color: var(--text-secondary);
-  white-space: nowrap;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .bar-track {
   width: 100%;
-  height: 156px;
+  height: 148px;
   background: var(--bg-subtle);
   border-radius: var(--radius-sm);
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding: 4px;
+  padding: 3px;
   border: 1px solid var(--border-subtle);
+  min-width: 0;
 }
 
 .bar-track.is-missing {
@@ -223,27 +237,56 @@ function formatNumber(val: number | null): string {
 .bar-fill {
   width: 100%;
   background: var(--accent-primary);
-  border-radius: 4px;
+  border-radius: 3px;
   transition: height 200ms ease;
 }
 
 .missing-mark {
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-family: var(--font-serif);
+  font-size: 9px;
   color: var(--text-muted);
+  overflow-wrap: anywhere;
 }
 
 .bar-week {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
+  font-family: var(--font-serif);
+  font-size: 10px;
+  line-height: 1.2;
+  text-align: center;
   font-weight: 600;
   color: var(--text-primary);
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .bar-date {
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-family: var(--font-serif);
+  font-size: var(--text-xx);
+  line-height: 1.2;
+  text-align: center;
   color: var(--text-muted);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 640px) {
+  .bars-grid {
+    gap: var(--space-1);
+  }
+
+  .bar-value,
+  .bar-date {
+    font-size: 10px;
+  }
+
+  .bar-week {
+    font-size: var(--text-xs);
+  }
+
+  .bar-track {
+    height: 156px;
+    padding: 4px;
+  }
 }
 
 @media (min-width: 768px) {
@@ -255,6 +298,18 @@ function formatNumber(val: number | null): string {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
+  }
+
+  .bars-grid {
+    gap: var(--space-2);
+  }
+
+  .bar-value {
+    font-size: 11px;
+  }
+
+  .bar-date {
+    font-size: 11px;
   }
 }
 </style>

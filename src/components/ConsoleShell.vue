@@ -1,36 +1,30 @@
 <!-- src/components/ConsoleShell.vue -->
 <script setup lang="ts">
-import { computed } from 'vue';
-import { useConsoleStore } from '../composables/useConsoleStore';
-import { useTheme } from '../composables/useTheme';
-import type { UserRole } from '../types/console';
+import { computed } from 'vue'
+import { useConsoleStore } from '../composables/useConsoleStore'
+import { useTheme } from '../composables/useTheme'
+import type { UserRole } from '../types/console'
 
-const {
-  role,
-  activeScreen,
-  selectedGroup,
-  auditLog,
-  setRole,
-} = useConsoleStore();
+const { role, activeScreen, selectedGroup, auditLog, setRole } = useConsoleStore()
 
-const { theme, toggleTheme } = useTheme();
+const { theme, toggleTheme } = useTheme()
 
 const navItems = computed(() => {
   if (role.value === 'operations_admin') {
     return [
       { id: 'overview' as const, label: 'Overview', meta: 'Platform & Cohorts' },
       { id: 'members' as const, label: 'Members & Audit', meta: 'Directory & Trail' },
-    ];
+    ]
   }
 
   return [
     { id: 'overview' as const, label: 'Cohort Overview', meta: selectedGroup.value.name },
     { id: 'members' as const, label: 'Group Roster', meta: 'Members & Access' },
-  ];
-});
+  ]
+})
 
 function handleRoleChange(nextRole: UserRole) {
-  setRole(nextRole);
+  setRole(nextRole)
 }
 </script>
 
@@ -41,7 +35,9 @@ function handleRoleChange(nextRole: UserRole) {
     <header class="topbar">
       <div class="topbar-inner">
         <div class="brand-block">
-          <span class="brand-kicker">100X Longevity</span>
+          <div class="brand-kicker-row">
+            <span class="brand-kicker">100X Longevity</span>
+          </div>
           <div class="brand-row">
             <h1 class="brand-title font-display">Operations Console</h1>
             <span class="role-pill">
@@ -145,7 +141,7 @@ function handleRoleChange(nextRole: UserRole) {
 
 .brand-kicker {
   display: block;
-  font-family: var(--font-mono);
+  font-family: var(--font-serif);
   font-size: var(--text-xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -172,8 +168,8 @@ function handleRoleChange(nextRole: UserRole) {
   align-items: center;
   padding: 4px 10px;
   border-radius: var(--radius-pill);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
+  font-family: var(--font-serif);
+  font-size: var(--text-xx);
   background: var(--accent-secondary-bg);
   color: var(--accent-secondary);
   border: 1px solid var(--border-subtle);
@@ -203,7 +199,9 @@ function handleRoleChange(nextRole: UserRole) {
   font-size: var(--text-sm);
   font-weight: 500;
   cursor: pointer;
-  transition: background-color 150ms ease, color 150ms ease;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
 }
 
 .role-btn.is-active {
@@ -234,6 +232,52 @@ function handleRoleChange(nextRole: UserRole) {
   height: 8px;
   border-radius: var(--radius-pill);
   background: var(--accent-secondary);
+}
+
+/* Mobile-only adjustments (< 768px) */
+@media (max-width: 767px) {
+  .topbar-inner {
+    position: relative;
+    gap: var(--space-3);
+  }
+
+  .brand-kicker-row {
+    display: flex;
+    align-items: center;
+    min-height: 26px;
+    padding-right: 78px;
+  }
+
+  .brand-row {
+    gap: var(--space-2);
+  }
+
+  .role-switcher {
+    width: 100%;
+  }
+
+  .role-btn {
+    flex: 1 1 0;
+    min-height: 34px;
+    padding: 0 var(--space-3);
+    font-size: var(--text-xs);
+  }
+
+  .theme-btn {
+    position: absolute;
+    top: var(--space-4);
+    right: var(--space-4);
+    gap: 5px;
+    min-height: 26px;
+    padding: 0 9px;
+    font-size: var(--text-xs);
+    line-height: 1;
+  }
+
+  .theme-dot {
+    width: 6px;
+    height: 6px;
+  }
 }
 
 .subnav {
@@ -268,7 +312,9 @@ function handleRoleChange(nextRole: UserRole) {
   color: var(--text-primary);
   text-align: left;
   cursor: pointer;
-  transition: border-color 150ms ease, background-color 150ms ease;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
 }
 
 .nav-tab.is-active {
@@ -300,7 +346,7 @@ function handleRoleChange(nextRole: UserRole) {
 }
 
 .status-label {
-  font-family: var(--font-mono);
+  font-family: var(--font-serif);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--text-muted);

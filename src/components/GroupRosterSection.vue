@@ -1,9 +1,9 @@
 <!-- src/components/GroupRosterSection.vue -->
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
-import { useConsoleStore } from '../composables/useConsoleStore';
-import type { MemberRecord } from '../types/console';
-import { onMounted, onUnmounted } from 'vue';
+import { computed, ref, watch } from 'vue'
+import { formatNowTimeStamp, useConsoleStore } from '../composables/useConsoleStore'
+import type { MemberRecord } from '../types/console'
+import { onMounted, onUnmounted } from 'vue'
 
 const {
   groups,
@@ -12,64 +12,64 @@ const {
   groupRosterMembers,
   addMemberToSelectedGroup,
   removeMemberFromSelectedGroup,
-} = useConsoleStore();
+} = useConsoleStore()
 
-const inviteOrPhoneInput = ref('');
-const addFeedback = ref('');
-const pendingRemovalMember = ref<MemberRecord | null>(null);
-const pageSize = 6;
-const currentPage = ref(1);
+const inviteOrPhoneInput = ref('')
+const addFeedback = ref('')
+const pendingRemovalMember = ref<MemberRecord | null>(null)
+const pageSize = 6
+const currentPage = ref(1)
 
 function handleRosterKeydown(event: KeyboardEvent) {
   if (event.key === 'Escape' && pendingRemovalMember.value) {
-    pendingRemovalMember.value = null;
+    pendingRemovalMember.value = null
   }
 }
 
 onMounted(() => {
-  window.addEventListener('keydown', handleRosterKeydown);
-});
+  window.addEventListener('keydown', handleRosterKeydown)
+})
 
 onUnmounted(() => {
-  window.removeEventListener('keydown', handleRosterKeydown);
-});
+  window.removeEventListener('keydown', handleRosterKeydown)
+})
 watch(selectedGroupId, () => {
-  currentPage.value = 1;
-  addFeedback.value = '';
-});
+  currentPage.value = 1
+  addFeedback.value = ''
+})
 
 const totalPages = computed(() =>
   Math.max(1, Math.ceil(groupRosterMembers.value.length / pageSize)),
-);
+)
 
 const paginatedRoster = computed(() => {
-  const safePage = Math.min(currentPage.value, totalPages.value);
-  const start = (safePage - 1) * pageSize;
-  return groupRosterMembers.value.slice(start, start + pageSize);
-});
+  const safePage = Math.min(currentPage.value, totalPages.value)
+  const start = (safePage - 1) * pageSize
+  return groupRosterMembers.value.slice(start, start + pageSize)
+})
 
 function handleAddMember() {
-  const clean = inviteOrPhoneInput.value.trim();
+  const clean = inviteOrPhoneInput.value.trim()
   if (!clean) {
-    addFeedback.value = 'Enter a phone reference or invite token to add a member.';
-    return;
+    addFeedback.value = 'Enter a phone reference or invite token to add a member.'
+    return
   }
-  addMemberToSelectedGroup(clean);
-  inviteOrPhoneInput.value = '';
-  addFeedback.value = `Updated roster for ${selectedGroup.value.name}.`;
+  addMemberToSelectedGroup(clean)
+  inviteOrPhoneInput.value = ''
+  addFeedback.value = `Updated roster for ${selectedGroup.value.name}.`
 }
 
 function confirmRemoveMember() {
-  if (!pendingRemovalMember.value) return;
-  removeMemberFromSelectedGroup(pendingRemovalMember.value.id);
-  pendingRemovalMember.value = null;
+  if (!pendingRemovalMember.value) return
+  removeMemberFromSelectedGroup(pendingRemovalMember.value.id)
+  pendingRemovalMember.value = null
 }
 </script>
 
 <template>
   <div class="roster-stack">
     <section class="roster-header-card">
-      <div>
+      <div class="roster-header-copy">
         <span class="kicker">Group Admin Roster</span>
         <h2 class="section-title font-display">Cohort Roster</h2>
         <p class="roster-note">
@@ -108,7 +108,7 @@ function confirmRemoveMember() {
     </section>
 
     <section class="roster-table-card" aria-label="Scoped group members">
-      <div class="table-scroll">
+      <div class="records-wrap">
         <table class="roster-table">
           <thead>
             <tr>
@@ -120,9 +120,11 @@ function confirmRemoveMember() {
           </thead>
           <tbody>
             <tr v-for="member in paginatedRoster" :key="member.id">
-              <td class="member-name">{{ member.fullName }}</td>
-              <td class="mono-cell tabular-nums">{{ member.joinDate }}</td>
-              <td>
+              <td data-label="Member Name" class="member-name">{{ member.fullName }}</td>
+              <td data-label="Join Date" class="mono-cell tabular-nums">
+                {{ formatNowTimeStamp(member.joinDate) }}
+              </td>
+              <td data-label="Roster State">
                 <span
                   class="state-badge"
                   :class="member.status === 'Active' ? 'is-active' : 'is-inactive'"
@@ -130,12 +132,8 @@ function confirmRemoveMember() {
                   {{ member.status === 'Active' ? 'Active' : 'Inactive' }}
                 </span>
               </td>
-              <td>
-                <button
-                  type="button"
-                  class="remove-btn"
-                  @click="pendingRemovalMember = member"
-                >
+              <td data-label="Membership">
+                <button type="button" class="remove-btn" @click="pendingRemovalMember = member">
                   Remove
                 </button>
               </td>
@@ -193,11 +191,7 @@ function confirmRemoveMember() {
           group-granted features for this cohort.
         </p>
         <div class="modal-actions">
-          <button
-            type="button"
-            class="secondary-btn"
-            @click="pendingRemovalMember = null"
-          >
+          <button type="button" class="secondary-btn" @click="pendingRemovalMember = null">
             Keep Member
           </button>
           <button type="button" class="danger-btn" @click="confirmRemoveMember">
@@ -214,6 +208,9 @@ function confirmRemoveMember() {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
 }
 
 .roster-header-card,
@@ -222,8 +219,14 @@ function confirmRemoveMember() {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  padding: var(--space-5);
+  padding: var(--space-4);
   box-shadow: var(--shadow-flat);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.roster-header-copy {
+  min-width: 0;
 }
 
 .roster-table-card {
@@ -233,7 +236,7 @@ function confirmRemoveMember() {
 
 .kicker {
   display: block;
-  font-family: var(--font-mono);
+  font-family: var(--font-serif);
   font-size: var(--text-xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -245,6 +248,7 @@ function confirmRemoveMember() {
   margin: 0;
   font-size: var(--text-2xl);
   font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
 .roster-note {
@@ -252,6 +256,7 @@ function confirmRemoveMember() {
   max-width: 62ch;
   font-size: var(--text-sm);
   color: var(--text-secondary);
+  overflow-wrap: anywhere;
 }
 
 .group-picker,
@@ -259,10 +264,11 @@ function confirmRemoveMember() {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  min-width: 0;
 }
 
 .field-label {
-  font-family: var(--font-mono);
+  font-family: var(--font-serif);
   font-size: var(--text-xs);
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -271,6 +277,9 @@ function confirmRemoveMember() {
 
 .select-input,
 .text-input {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   min-height: 44px;
   padding: 0 var(--space-3);
   border-radius: var(--radius-sm);
@@ -278,28 +287,92 @@ function confirmRemoveMember() {
   background: var(--bg-canvas);
   color: var(--text-primary);
   font-size: var(--text-sm);
+  box-sizing: border-box;
 }
 
 .add-form {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  min-width: 0;
 }
 
 .feedback-text {
   margin: var(--space-3) 0 0;
   font-size: var(--text-xs);
   color: var(--status-ok-text);
+  overflow-wrap: anywhere;
 }
 
-.table-scroll {
-  overflow-x: auto;
+.records-wrap {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .roster-table {
   width: 100%;
+  max-width: 100%;
   border-collapse: collapse;
-  min-width: 520px;
+}
+
+/* Mobile stacked layout: no horizontal scroll */
+@media (max-width: 767px) {
+  .roster-table thead {
+    display: none;
+  }
+
+  .roster-table,
+  .roster-table tbody,
+  .roster-table tr,
+  .roster-table td {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .roster-table tr {
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .roster-table tr:last-child {
+    border-bottom: 0;
+  }
+
+  .roster-table td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: 6px 0;
+    border-bottom: 0;
+    font-size: var(--text-xs);
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  .roster-table td::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    font-family: var(--font-serif);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    text-align: left;
+  }
+
+  .roster-table td.empty-cell {
+    display: block;
+    text-align: center !important;
+    padding: var(--space-5) var(--space-3) !important;
+  }
+
+  .roster-table td.empty-cell::before {
+    content: none;
+  }
 }
 
 .roster-table th,
@@ -308,11 +381,12 @@ function confirmRemoveMember() {
   text-align: left;
   border-bottom: 1px solid var(--border-subtle);
   font-size: var(--text-sm);
+  overflow-wrap: anywhere;
 }
 
 .roster-table th {
   background: var(--bg-subtle);
-  font-family: var(--font-mono);
+  font-family: var(--font-serif);
   font-size: var(--text-xs);
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -324,7 +398,7 @@ function confirmRemoveMember() {
 }
 
 .mono-cell {
-  font-family: var(--font-mono);
+  font-family: var(--font-serif);
   font-size: var(--text-xs);
 }
 
@@ -332,8 +406,9 @@ function confirmRemoveMember() {
   display: inline-block;
   padding: 3px 9px;
   border-radius: var(--radius-pill);
-  font-family: var(--font-mono);
+  font-family: var(--font-serif);
   font-size: 11px;
+  white-space: nowrap;
 }
 
 .state-badge.is-active {
@@ -351,6 +426,7 @@ function confirmRemoveMember() {
 .primary-btn,
 .secondary-btn,
 .danger-btn {
+  min-height: 36px;
   padding: 0 var(--space-4);
   border-radius: var(--radius-sm);
   font-size: var(--text-sm);
@@ -359,7 +435,6 @@ function confirmRemoveMember() {
 }
 
 .remove-btn {
-  min-height: 36px;
   border: 1px solid var(--border-strong);
   background: var(--bg-surface);
   color: var(--text-primary);
@@ -372,7 +447,7 @@ function confirmRemoveMember() {
 }
 
 .pagination-bar {
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-4);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -388,6 +463,7 @@ function confirmRemoveMember() {
 
 .pagination-controls {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
 }
 
@@ -424,6 +500,7 @@ function confirmRemoveMember() {
   justify-content: center;
   align-items: center;
   padding: var(--space-4);
+  overflow-x: hidden;
 }
 
 .modal-card {
@@ -432,33 +509,50 @@ function confirmRemoveMember() {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  padding: var(--space-6);
+  padding: var(--space-5);
+  box-sizing: border-box;
 }
 
 .modal-title {
   margin: 0 0 var(--space-2);
   font-size: var(--text-xl);
+  overflow-wrap: anywhere;
 }
 
 .modal-copy {
   margin: 0 0 var(--space-5);
   font-size: var(--text-sm);
   color: var(--text-secondary);
+  overflow-wrap: anywhere;
 }
 
 .modal-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-2);
 }
 
 @media (min-width: 768px) {
+  .add-member-card,
+  .modal-card {
+    padding: var(--space-6);
+  }
+
+  .pagination-bar {
+    padding: var(--space-4) var(--space-5);
+  }
+
   .roster-header-card {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-6);
     padding: var(--space-6);
+  }
+
+  .group-picker {
+    flex: 0 0 260px;
   }
 
   .add-form {

@@ -1,8 +1,12 @@
 <!-- src/components/OverviewScreen.vue -->
 <script setup lang="ts">
-import { computed } from 'vue';
-import { PRIVACY_MIN_CONTRIBUTORS, useConsoleStore } from '../composables/useConsoleStore';
-import TrendChart12Weeks from './TrendChart12Weeks.vue';
+import { computed } from 'vue'
+import {
+  formatNowStamp,
+  PRIVACY_MIN_CONTRIBUTORS,
+  useConsoleStore,
+} from '../composables/useConsoleStore'
+import TrendChart12Weeks from './TrendChart12Weeks.vue'
 
 const {
   role,
@@ -12,27 +16,25 @@ const {
   selectedGroup,
   isGroupPrivacyGuarded,
   overviewMetrics,
-} = useConsoleStore();
+} = useConsoleStore()
 
-const activeMemberCount = computed(
-  () => members.value.filter((m) => m.status === 'Active').length,
-);
+const activeMemberCount = computed(() => members.value.filter((m) => m.status === 'Active').length)
 
 const syncHealthFormatted = computed(() =>
   overviewMetrics.sevenDaySyncHealthPercent === null
     ? 'No data'
     : `${overviewMetrics.sevenDaySyncHealthPercent.toFixed(1)}%`,
-);
+)
 
 const frozenWeeklyFormatted = computed(() => {
-  const val = selectedGroup.value.frozenWeeklyActiveMinutes;
-  return val === null ? 'No data' : `${val.toLocaleString('en-US')} min`;
-});
+  const val = selectedGroup.value.frozenWeeklyActiveMinutes
+  return val === null ? 'No data' : `${val.toLocaleString('en-US')} min`
+})
 
 const frozenMonthlyFormatted = computed(() => {
-  const val = selectedGroup.value.frozenMonthlyActiveMinutes;
-  return val === null ? 'No data' : `${val.toLocaleString('en-US')} min`;
-});
+  const val = selectedGroup.value.frozenMonthlyActiveMinutes
+  return val === null ? 'No data' : `${val.toLocaleString('en-US')} min`
+})
 </script>
 
 <template>
@@ -48,7 +50,9 @@ const frozenMonthlyFormatted = computed(() => {
         <article class="kpi-card">
           <span class="kpi-label">Total Members</span>
           <strong class="kpi-value tabular-nums">{{ members.length }}</strong>
-          <p class="kpi-note tabular-nums">{{ activeMemberCount }} active accounts across all tiers</p>
+          <p class="kpi-note tabular-nums">
+            {{ activeMemberCount }} active accounts across all tiers
+          </p>
         </article>
 
         <article class="kpi-card">
@@ -80,25 +84,41 @@ const frozenMonthlyFormatted = computed(() => {
 
       <aside class="attention-card" aria-label="Needs attention operational items">
         <div class="attention-header">
-          <h3 class="attention-title font-display">Needs Attention</h3>
-          <span class="attention-count tabular-nums">{{ overviewMetrics.attentionItems.length }} items</span>
+          <div>
+            <span class="attention-kicker">Operational Queue</span>
+            <h3 class="attention-title font-display">Needs Attention</h3>
+          </div>
+          <span class="attention-count tabular-nums">
+            {{ overviewMetrics.attentionItems.length }}
+          </span>
         </div>
 
-        <ul class="attention-list">
+        <ol class="attention-list">
           <li
-            v-for="item in overviewMetrics.attentionItems"
+            v-for="(item, index) in overviewMetrics.attentionItems"
             :key="item.id"
             class="attention-item"
             :class="`is-${item.severity}`"
           >
-            <div class="attention-top">
-              <span class="attention-cat">{{ item.category }}</span>
-              <span class="attention-time tabular-nums">{{ item.recordedAt }}</span>
+            <div class="attention-index tabular-nums" aria-hidden="true">
+              {{ String(index + 1).padStart(2, '0') }}
             </div>
-            <p class="attention-headline">{{ item.title }}</p>
-            <p class="attention-detail">{{ item.detail }}</p>
+
+            <div class="attention-body">
+              <div class="attention-top">
+                <span class="attention-cat">
+                  <span class="severity-dot" aria-hidden="true"></span>
+                  {{ item.category }}
+                </span>
+                <time class="attention-time tabular-nums">{{
+                  formatNowStamp(item.recordedAt)
+                }}</time>
+              </div>
+              <p class="attention-headline">{{ item.title }}</p>
+              <p class="attention-detail">{{ item.detail }}</p>
+            </div>
           </li>
-        </ul>
+        </ol>
       </aside>
     </div>
   </div>
@@ -110,7 +130,8 @@ const frozenMonthlyFormatted = computed(() => {
         <span class="kicker">Group Admin View</span>
         <h2 class="section-title font-display">Cohort Overview</h2>
         <p class="cohort-sub">
-          Aggregate figures require at least {{ PRIVACY_MIN_CONTRIBUTORS }} active contributors to protect member anonymity.
+          Aggregate figures require at least {{ PRIVACY_MIN_CONTRIBUTORS }} active contributors to
+          protect member anonymity.
         </p>
       </div>
 
@@ -136,10 +157,10 @@ const frozenMonthlyFormatted = computed(() => {
         Group metrics withheld for {{ selectedGroup.name }}
       </h3>
       <p class="privacy-copy tabular-nums">
-        This cohort currently has {{ selectedGroup.contributorCount }} active contributors, which is below
-        the minimum threshold of {{ PRIVACY_MIN_CONTRIBUTORS }} contributors required for aggregate reporting.
-        Weekly totals, monthly totals, and trend charts are withheld rather than displayed as zero so
-        individual activity cannot be inferred.
+        This cohort currently has {{ selectedGroup.contributorCount }} active contributors, which is
+        below the minimum threshold of {{ PRIVACY_MIN_CONTRIBUTORS }} contributors required for
+        aggregate reporting. Weekly totals, monthly totals, and trend charts are withheld rather
+        than displayed as zero so individual activity cannot be inferred.
       </p>
     </section>
 
@@ -189,7 +210,7 @@ const frozenMonthlyFormatted = computed(() => {
 
 .kicker {
   display: block;
-  font-family: var(--font-mono);
+  font-family: var(--font-serif);
   font-size: var(--text-xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -222,11 +243,11 @@ const frozenMonthlyFormatted = computed(() => {
 }
 
 .kpi-label {
-  font-family: var(--font-mono);
+  font-family: var(--font-serif);
   font-size: var(--text-xs);
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--text-muted);
+  color: var(--accent-secondary);
 }
 
 .kpi-value {
@@ -247,7 +268,7 @@ const frozenMonthlyFormatted = computed(() => {
   grid-template-columns: 1fr;
   gap: var(--space-6);
 }
-
+/*
 .attention-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
@@ -273,7 +294,7 @@ const frozenMonthlyFormatted = computed(() => {
 }
 
 .attention-count {
-  font-family: var(--font-mono);
+  font-family: var(--font-serif);
   font-size: var(--text-xs);
   color: var(--text-muted);
 }
@@ -312,14 +333,14 @@ const frozenMonthlyFormatted = computed(() => {
 }
 
 .attention-cat {
-  font-family: var(--font-mono);
+  font-family: var(--font-serif);
   font-size: var(--text-xs);
   font-weight: 600;
   color: var(--text-primary);
 }
 
 .attention-time {
-  font-family: var(--font-mono);
+  font-family: var(--font-serif);
   font-size: 11px;
   color: var(--text-muted);
 }
@@ -335,10 +356,155 @@ const frozenMonthlyFormatted = computed(() => {
   margin: 0;
   font-size: var(--text-xs);
   color: var(--text-secondary);
+} */
+
+.attention-card {
+  min-width: 0;
+  max-width: 100%;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  box-shadow: var(--shadow-flat);
+}
+
+.attention-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.attention-kicker {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
+
+.attention-title {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.attention-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.attention-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.attention-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--border-subtle);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.attention-item:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.attention-index {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  padding-top: 2px;
+}
+
+.attention-body {
+  min-width: 0;
+}
+
+.attention-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+}
+
+.attention-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.severity-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-secondary);
+  flex-shrink: 0;
+}
+
+.attention-item.is-critical .severity-dot {
+  background: var(--status-danger-text);
+}
+
+.attention-item.is-warning .severity-dot {
+  background: var(--status-warn-text);
+}
+
+.attention-time {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.attention-headline {
+  margin: 0 0 4px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text-primary);
+}
+
+.attention-detail {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--text-secondary);
 }
 
 /* Group Admin Toolbar & Privacy Guard */
 .cohort-toolbar {
+  min-width: 0;
+  max-width: 100%;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
@@ -360,25 +526,38 @@ const frozenMonthlyFormatted = computed(() => {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  min-width: 260px;
+  width: 350px !important;
+  max-width: 100%;
+  min-width: 0;
 }
-
 .picker-label {
-  font-family: var(--font-mono);
+  font-family: var(--font-serif);
   font-size: var(--text-xs);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--text-muted);
 }
-
+.picker-select option {
+  max-width: 100% !important;
+  width: 350px !important;
+  font-size: var(--text-sm);
+  line-height: 1.3;
+  box-sizing: border-box;
+}
 .picker-select {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   min-height: 44px;
   padding: 0 var(--space-3);
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-strong);
   background: var(--bg-canvas);
   color: var(--text-primary);
+  font-family: var(--font-sans);
   font-size: var(--text-sm);
+  box-sizing: border-box;
 }
 
 .privacy-guard-panel {
@@ -394,7 +573,7 @@ const frozenMonthlyFormatted = computed(() => {
   display: inline-block;
   padding: 4px 10px;
   border-radius: var(--radius-pill);
-  font-family: var(--font-mono);
+  font-family: var(--font-serif);
   font-size: var(--text-xs);
   background: var(--accent-secondary-bg);
   color: var(--accent-secondary);
@@ -418,7 +597,12 @@ const frozenMonthlyFormatted = computed(() => {
     grid-template-columns: repeat(2, 1fr);
   }
 }
-
+@media (max-width: 350px) {
+  .picker-select option,
+  .picker-select {
+    font-size: 0.5rem !important;
+  }
+}
 @media (min-width: 1024px) {
   .kpi-grid {
     grid-template-columns: repeat(4, 1fr);
@@ -431,6 +615,19 @@ const frozenMonthlyFormatted = computed(() => {
   .ops-lower-grid {
     grid-template-columns: 1.6fr 1fr;
     align-items: start;
+  }
+
+  /* .cohort-toolbar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-6);
+  } */
+  .group-picker {
+    width: auto;
+    min-width: 280px;
+    max-width: 380px;
+    flex-shrink: 0;
   }
 
   .cohort-toolbar {

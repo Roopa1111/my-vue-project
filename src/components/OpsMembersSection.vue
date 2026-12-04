@@ -1,142 +1,133 @@
 <!-- src/components/OpsMembersSection.vue -->
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
-import { useConsoleStore } from '../composables/useConsoleStore';
-import type { MemberRecord, MemberStatus, PlanTier } from '../types/console';
-import { onMounted, onUnmounted } from 'vue';
+import { computed, ref, watch } from 'vue'
+import { formatNowTimeStamp, formatNowStamp, useConsoleStore } from '../composables/useConsoleStore'
+import type { MemberRecord, MemberStatus, PlanTier } from '../types/console'
+import { onMounted, onUnmounted } from 'vue'
 
-const {
-  members,
-  groups,
-  auditLog,
-  recordMemberInspection,
-  updateMemberStatus,
-} = useConsoleStore();
+const { members, groups, auditLog, recordMemberInspection, updateMemberStatus } = useConsoleStore()
 
-const searchQuery = ref('');
-const statusFilter = ref<'All' | MemberStatus>('All');
-const planFilter = ref<'All' | PlanTier>('All');
-const pageSize = 8;
-const currentPage = ref(1);
+const searchQuery = ref('')
+const statusFilter = ref<'All' | MemberStatus>('All')
+const planFilter = ref<'All' | PlanTier>('All')
+const pageSize = 8
+const currentPage = ref(1)
 
-const simulateLoading = ref(false);
-const simulateError = ref(false);
-const activePanel = ref<'directory' | 'audit'>('directory');
+const simulateLoading = ref(false)
+const simulateError = ref(false)
+const activePanel = ref<'directory' | 'audit'>('directory')
 
-const selectedMemberId = ref<string | null>(null);
-const statusModalMember = ref<MemberRecord | null>(null);
-const nextStatusChoice = ref<MemberStatus>('Paused');
-const statusReasonInput = ref('');
-const statusFormError = ref('');
+const selectedMemberId = ref<string | null>(null)
+const statusModalMember = ref<MemberRecord | null>(null)
+const nextStatusChoice = ref<MemberStatus>('Paused')
+const statusReasonInput = ref('')
+const statusFormError = ref('')
+
+const resetFilters = () => {
+  searchQuery.value = ''
+  statusFilter.value = 'All'
+  planFilter.value = 'All'
+}
 
 function handleGlobalKeydown(event: KeyboardEvent) {
-  if (event.key !== 'Escape') return;
+  if (event.key !== 'Escape') return
   if (statusModalMember.value) {
-    closeStatusModal();
+    closeStatusModal()
   } else if (selectedMember.value) {
-    closeMemberDrawer();
+    closeMemberDrawer()
   }
 }
 
 onMounted(() => {
-  window.addEventListener('keydown', handleGlobalKeydown);
-});
+  window.addEventListener('keydown', handleGlobalKeydown)
+})
 
 onUnmounted(() => {
-  window.removeEventListener('keydown', handleGlobalKeydown);
-});
+  window.removeEventListener('keydown', handleGlobalKeydown)
+})
 
 watch([searchQuery, statusFilter, planFilter], () => {
-  currentPage.value = 1;
-});
+  currentPage.value = 1
+})
 
 const filteredMembers = computed(() => {
-  const q = searchQuery.value.trim().toLowerCase();
+  const q = searchQuery.value.trim().toLowerCase()
   return members.value.filter((m) => {
-    const matchesStatus = statusFilter.value === 'All' || m.status === statusFilter.value;
-    const matchesPlan = planFilter.value === 'All' || m.planTier === planFilter.value;
+    const matchesStatus = statusFilter.value === 'All' || m.status === statusFilter.value
+    const matchesPlan = planFilter.value === 'All' || m.planTier === planFilter.value
     const matchesQuery =
       !q ||
       m.fullName.toLowerCase().includes(q) ||
       m.phoneLast4.toLowerCase().includes(q) ||
-      m.maskedPhone.toLowerCase().includes(q);
-    return matchesStatus && matchesPlan && matchesQuery;
-  });
-});
+      m.maskedPhone.toLowerCase().includes(q)
+    return matchesStatus && matchesPlan && matchesQuery
+  })
+})
 
-const totalPages = computed(() =>
-  Math.max(1, Math.ceil(filteredMembers.value.length / pageSize)),
-);
+const totalPages = computed(() => Math.max(1, Math.ceil(filteredMembers.value.length / pageSize)))
 
 const paginatedMembers = computed(() => {
-  const safePage = Math.min(currentPage.value, totalPages.value);
-  const start = (safePage - 1) * pageSize;
-  return filteredMembers.value.slice(start, start + pageSize);
-});
+  const safePage = Math.min(currentPage.value, totalPages.value)
+  const start = (safePage - 1) * pageSize
+  return filteredMembers.value.slice(start, start + pageSize)
+})
 
 const selectedMember = computed<MemberRecord | null>(() => {
-  if (!selectedMemberId.value) return null;
-  return members.value.find((m) => m.id === selectedMemberId.value) ?? null;
-});
+  if (!selectedMemberId.value) return null
+  return members.value.find((m) => m.id === selectedMemberId.value) ?? null
+})
 
 function groupNamesFor(groupIds: string[]): string {
-  if (groupIds.length === 0) return 'No group assigned';
-  return groupIds
-    .map((id) => groups.value.find((g) => g.id === id)?.name ?? id)
-    .join(', ');
+  if (groupIds.length === 0) return 'No group assigned'
+  return groupIds.map((id) => groups.value.find((g) => g.id === id)?.name ?? id).join(', ')
 }
 
 function openMemberDrawer(member: MemberRecord) {
-  selectedMemberId.value = member.id;
-  recordMemberInspection(member.id);
+  selectedMemberId.value = member.id
+  recordMemberInspection(member.id)
 }
 
 function closeMemberDrawer() {
-  selectedMemberId.value = null;
+  selectedMemberId.value = null
 }
 
 function openStatusModal(member: MemberRecord, targetStatus: MemberStatus) {
-  statusModalMember.value = member;
-  nextStatusChoice.value = targetStatus;
-  statusReasonInput.value = '';
-  statusFormError.value = '';
+  statusModalMember.value = member
+  nextStatusChoice.value = targetStatus
+  statusReasonInput.value = ''
+  statusFormError.value = ''
 }
 
 function closeStatusModal() {
-  statusModalMember.value = null;
-  statusReasonInput.value = '';
-  statusFormError.value = '';
+  statusModalMember.value = null
+  statusReasonInput.value = ''
+  statusFormError.value = ''
 }
 
 function submitStatusUpdate() {
-  if (!statusModalMember.value) return;
+  if (!statusModalMember.value) return
   if (!statusReasonInput.value.trim()) {
-    statusFormError.value = 'Please enter a reason before updating account status.';
-    return;
+    statusFormError.value = 'Please enter a reason before updating account status.'
+    return
   }
 
   try {
-    updateMemberStatus(
-      statusModalMember.value.id,
-      nextStatusChoice.value,
-      statusReasonInput.value,
-    );
-    closeStatusModal();
+    updateMemberStatus(statusModalMember.value.id, nextStatusChoice.value, statusReasonInput.value)
+    closeStatusModal()
   } catch (err) {
-    statusFormError.value =
-      err instanceof Error ? err.message : 'Unable to update member status.';
+    statusFormError.value = err instanceof Error ? err.message : 'Unable to update member status.'
   }
 }
 
 function formatMetricOrNoData(val: number | null, suffix: string): string {
-  return val === null ? 'No data' : `${val.toLocaleString('en-US')} ${suffix}`;
+  return val === null ? 'No data' : `${val.toLocaleString('en-US')} ${suffix}`
 }
 </script>
 
 <template>
   <div class="ops-members-stack">
     <div class="section-head-row">
-      <div>
+      <div class="section-head-copy">
         <span class="kicker">Operations Directory &amp; Governance</span>
         <h2 class="section-title font-display">Members &amp; Audit Trail</h2>
       </div>
@@ -236,26 +227,14 @@ function formatMetricOrNoData(val: number | null, suffix: string): string {
       <!-- Empty Search State -->
       <section v-else-if="filteredMembers.length === 0" class="state-panel">
         <h3 class="state-title">No matching members found</h3>
-        <p class="state-copy">
-          No records match the current search term or status/plan filters.
-        </p>
-        <button
-          type="button"
-          class="secondary-btn"
-          @click="
-            searchQuery = '';
-            statusFilter = 'All';
-            planFilter = 'All';
-          "
-        >
-          Reset Filters
-        </button>
+        <p class="state-copy">No records match the current search term or status/plan filters.</p>
+        <button type="button" class="secondary-btn" @click="resetFilters">Reset Filters</button>
       </section>
 
-      <!-- Paginated Table -->
+      <!-- Paginated Members -->
       <template v-else>
         <div class="table-card">
-          <div class="table-scroll">
+          <div class="records-wrap">
             <table class="data-table">
               <thead>
                 <tr>
@@ -269,18 +248,16 @@ function formatMetricOrNoData(val: number | null, suffix: string): string {
               </thead>
               <tbody>
                 <tr v-for="member in paginatedMembers" :key="member.id">
-                  <td>
-                    <button
-                      type="button"
-                      class="member-link"
-                      @click="openMemberDrawer(member)"
-                    >
+                  <td data-label="Member">
+                    <button type="button" class="member-link" @click="openMemberDrawer(member)">
                       {{ member.fullName }}
                     </button>
                   </td>
-                  <td class="mono-cell tabular-nums">{{ member.maskedPhone }}</td>
-                  <td>{{ member.planTier }}</td>
-                  <td>
+                  <td data-label="Phone" class="mono-cell tabular-nums">
+                    {{ member.maskedPhone }}
+                  </td>
+                  <td data-label="Plan">{{ member.planTier }}</td>
+                  <td data-label="Status">
                     <span
                       class="status-pill"
                       :class="{
@@ -292,14 +269,12 @@ function formatMetricOrNoData(val: number | null, suffix: string): string {
                       {{ member.status }}
                     </span>
                   </td>
-                  <td class="mono-cell tabular-nums">{{ member.joinDate }}</td>
-                  <td>
+                  <td data-label="Joined" class="mono-cell tabular-nums">
+                    {{ formatNowTimeStamp(member.joinDate) }}
+                  </td>
+                  <td data-label="Actions">
                     <div class="row-actions">
-                      <button
-                        type="button"
-                        class="mini-btn"
-                        @click="openMemberDrawer(member)"
-                      >
+                      <button type="button" class="mini-btn" @click="openMemberDrawer(member)">
                         Inspect
                       </button>
                       <button
@@ -367,12 +342,13 @@ function formatMetricOrNoData(val: number | null, suffix: string): string {
         <div>
           <h3 class="audit-title font-display">Audit Log</h3>
           <p class="audit-sub">
-            Every member record inspection and account status transition is recorded with actor and reason.
+            Every member record inspection and account status transition is recorded with actor and
+            reason.
           </p>
         </div>
       </div>
 
-      <div class="table-scroll">
+      <div class="records-wrap">
         <table class="data-table">
           <thead>
             <tr>
@@ -386,12 +362,16 @@ function formatMetricOrNoData(val: number | null, suffix: string): string {
           </thead>
           <tbody>
             <tr v-for="entry in auditLog" :key="entry.id">
-              <td class="mono-cell tabular-nums">{{ entry.timestamp }}</td>
-              <td>{{ entry.actorName }}</td>
-              <td class="mono-cell">{{ entry.action }}</td>
-              <td>{{ entry.targetLabel }}</td>
-              <td>{{ entry.reason ?? 'Record read in member drawer' }}</td>
-              <td>
+              <td data-label="Timestamp" class="mono-cell tabular-nums">
+                {{ formatNowStamp(entry.timestamp) }}
+              </td>
+              <td data-label="Actor">{{ entry.actorName }}</td>
+              <td data-label="Action" class="mono-cell">{{ entry.action }}</td>
+              <td data-label="Target">{{ entry.targetLabel }}</td>
+              <td data-label="Reason / Context">
+                {{ entry.reason ?? 'Record read in member drawer' }}
+              </td>
+              <td data-label="Audit Flag">
                 <span class="audit-badge">Audited</span>
               </td>
             </tr>
@@ -411,7 +391,7 @@ function formatMetricOrNoData(val: number | null, suffix: string): string {
     >
       <aside class="drawer-panel">
         <div class="drawer-head">
-          <div>
+          <div class="drawer-head-copy">
             <span class="kicker">Non-Clinical Member Summary</span>
             <h3 class="drawer-title font-display">{{ selectedMember.fullName }}</h3>
           </div>
@@ -444,7 +424,9 @@ function formatMetricOrNoData(val: number | null, suffix: string): string {
           </div>
           <div class="detail-row">
             <dt>Joined</dt>
-            <dd class="mono-cell tabular-nums">{{ selectedMember.joinDate }}</dd>
+            <dd class="mono-cell tabular-nums">
+              {{ formatNowTimeStamp(selectedMember.joinDate) }}
+            </dd>
           </div>
           <div class="detail-row">
             <dt>Groups</dt>
@@ -455,7 +437,7 @@ function formatMetricOrNoData(val: number | null, suffix: string): string {
             <dd class="tabular-nums">
               {{ selectedMember.deviceSyncStatus }}
               <span class="muted-inline">
-                ({{ selectedMember.lastSyncDate ?? 'No sync date' }})
+                ({{ formatNowTimeStamp(selectedMember.lastSyncDate) ?? 'No sync date' }})
               </span>
             </dd>
           </div>
@@ -540,12 +522,8 @@ function formatMetricOrNoData(val: number | null, suffix: string): string {
           </p>
 
           <div class="modal-actions">
-            <button type="button" class="secondary-btn" @click="closeStatusModal">
-              Cancel
-            </button>
-            <button type="submit" class="primary-btn">
-              Confirm {{ nextStatusChoice }}
-            </button>
+            <button type="button" class="secondary-btn" @click="closeStatusModal">Cancel</button>
+            <button type="submit" class="primary-btn">Confirm {{ nextStatusChoice }}</button>
           </div>
         </form>
       </div>
@@ -558,17 +536,26 @@ function formatMetricOrNoData(val: number | null, suffix: string): string {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
 }
 
 .section-head-row {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  min-width: 0;
+}
+
+.section-head-copy,
+.drawer-head-copy {
+  min-width: 0;
 }
 
 .kicker {
   display: block;
-  font-family: var(--font-mono);
+  font-family: var(--font-serif);
   font-size: var(--text-xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -580,15 +567,18 @@ function formatMetricOrNoData(val: number | null, suffix: string): string {
   margin: 0;
   font-size: var(--text-2xl);
   font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
 .view-switch {
-  display: inline-flex;
+  display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+  max-width: 100%;
 }
 
 .switch-btn {
+  min-height: 40px;
   padding: 0 var(--space-4);
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-strong);
@@ -597,6 +587,7 @@ function formatMetricOrNoData(val: number | null, suffix: string): string {
   font-size: var(--text-sm);
   font-weight: 500;
   cursor: pointer;
+  max-width: 100%;
 }
 
 .switch-btn.is-active {
@@ -612,13 +603,15 @@ function formatMetricOrNoData(val: number | null, suffix: string): string {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  padding: var(--space-5);
+  padding: var(--space-4);
   box-shadow: var(--shadow-flat);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .filters-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
 }
 
@@ -626,19 +619,23 @@ function formatMetricOrNoData(val: number | null, suffix: string): string {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  min-width: 0;
 }
 
 .field-label {
-  font-family: var(--font-mono);
+  font-family: var(--font-serif);
   font-size: var(--text-xs);
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--text-muted);
+  color: var(--accent-secondary);
 }
 
 .text-input,
 .select-input,
 .textarea-input {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   min-height: 44px;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
@@ -646,6 +643,7 @@ function formatMetricOrNoData(val: number | null, suffix: string): string {
   background: var(--bg-canvas);
   color: var(--text-primary);
   font-size: var(--text-sm);
+  box-sizing: border-box;
 }
 
 .textarea-input {
@@ -656,7 +654,7 @@ function formatMetricOrNoData(val: number | null, suffix: string): string {
 .state-toggles {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-5);
+  gap: var(--space-4);
   margin-top: var(--space-4);
   padding-top: var(--space-3);
   border-top: 1px solid var(--border-subtle);
@@ -678,7 +676,7 @@ function formatMetricOrNoData(val: number | null, suffix: string): string {
 }
 
 .audit-header {
-  padding: var(--space-5);
+  padding: var(--space-4);
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -692,29 +690,94 @@ function formatMetricOrNoData(val: number | null, suffix: string): string {
   margin: var(--space-1) 0 0;
   font-size: var(--text-sm);
   color: var(--text-secondary);
+  overflow-wrap: anywhere;
 }
 
-.table-scroll {
-  overflow-x: auto;
+.records-wrap {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .data-table {
   width: 100%;
+  max-width: 100%;
   border-collapse: collapse;
-  min-width: 720px;
+}
+
+/* Mobile stacked record layout: no horizontal scroll */
+@media (max-width: 767px) {
+  .data-table thead {
+    display: none;
+  }
+
+  .data-table,
+  .data-table tbody,
+  .data-table tr,
+  .data-table td {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .data-table tr {
+    padding: var(--space-3) var(--space-4);
+    border-color: var(--text-primary) !important;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .data-table tr:last-child {
+    border-bottom: 0;
+  }
+
+  .data-table td {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: 6px 0;
+    border-bottom: 0;
+    font-size: var(--text-xs);
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  .data-table td::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    font-family: var(--font-serif);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    text-align: left;
+  }
+
+  .data-table td[data-label='Actions'] {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: left;
+    padding-top: var(--space-2);
+  }
+
+  .data-table td[data-label='Actions']::before {
+    margin-bottom: 2px;
+  }
 }
 
 .data-table th,
 .data-table td {
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-3);
   text-align: left;
   border-bottom: 1px solid var(--border-subtle);
   font-size: var(--text-sm);
+  overflow-wrap: anywhere;
 }
 
 .data-table th {
   background: var(--bg-subtle);
-  font-family: var(--font-mono);
+  font-family: var(--font-serif);
   font-size: var(--text-xs);
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -722,7 +785,7 @@ function formatMetricOrNoData(val: number | null, suffix: string): string {
 }
 
 .mono-cell {
-  font-family: var(--font-mono);
+  font-family: var(--font-serif);
   font-size: var(--text-xs);
 }
 
@@ -733,10 +796,11 @@ function formatMetricOrNoData(val: number | null, suffix: string): string {
   background: transparent;
   color: var(--text-primary);
   font-weight: 600;
-  text-align: left;
+  text-align: inherit;
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
+  overflow-wrap: anywhere;
 }
 
 .status-pill,
@@ -744,8 +808,9 @@ function formatMetricOrNoData(val: number | null, suffix: string): string {
   display: inline-block;
   padding: 3px 9px;
   border-radius: var(--radius-pill);
-  font-family: var(--font-mono);
+  font-family: var(--font-serif);
   font-size: 11px;
+  white-space: nowrap;
 }
 
 .status-pill.is-active,
@@ -771,7 +836,7 @@ function formatMetricOrNoData(val: number | null, suffix: string): string {
 }
 
 .mini-btn {
-  min-height: 36px;
+  min-height: 34px;
   padding: 0 10px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-strong);
@@ -788,7 +853,7 @@ function formatMetricOrNoData(val: number | null, suffix: string): string {
 }
 
 .pagination-bar {
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-4);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -804,6 +869,7 @@ function formatMetricOrNoData(val: number | null, suffix: string): string {
 
 .pagination-controls {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
 }
 
@@ -812,6 +878,7 @@ function formatMetricOrNoData(val: number | null, suffix: string): string {
 .primary-btn,
 .danger-btn,
 .close-btn {
+  min-height: 38px;
   padding: 0 var(--space-4);
   border-radius: var(--radius-sm);
   font-size: var(--text-sm);
@@ -881,6 +948,7 @@ function formatMetricOrNoData(val: number | null, suffix: string): string {
   background: rgba(17, 19, 23, 0.55);
   display: flex;
   justify-content: flex-end;
+  overflow-x: hidden;
 }
 
 .modal-backdrop {
@@ -894,12 +962,14 @@ function formatMetricOrNoData(val: number | null, suffix: string): string {
   max-width: 460px;
   height: 100%;
   overflow-y: auto;
+  overflow-x: hidden;
   background: var(--bg-surface);
   border-left: 1px solid var(--border-subtle);
-  padding: var(--space-6);
+  padding: var(--space-5);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+  box-sizing: border-box;
 }
 
 .drawer-head {
@@ -907,11 +977,13 @@ function formatMetricOrNoData(val: number | null, suffix: string): string {
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-3);
+  min-width: 0;
 }
 
 .drawer-title {
   margin: 0;
   font-size: var(--text-xl);
+  overflow-wrap: anywhere;
 }
 
 .audit-notice {
@@ -921,6 +993,7 @@ function formatMetricOrNoData(val: number | null, suffix: string): string {
   background: var(--accent-secondary-bg);
   color: var(--text-primary);
   font-size: var(--text-xs);
+  overflow-wrap: anywhere;
 }
 
 .detail-list {
@@ -928,18 +1001,21 @@ function formatMetricOrNoData(val: number | null, suffix: string): string {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  min-width: 0;
 }
 
 .detail-row {
   display: flex;
   justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--space-3);
   padding-bottom: var(--space-2);
   border-bottom: 1px solid var(--border-subtle);
   font-size: var(--text-sm);
+  min-width: 0;
 }
 
 .detail-row dt {
+  flex: 0 0 auto;
   color: var(--text-muted);
 }
 
@@ -947,6 +1023,8 @@ function formatMetricOrNoData(val: number | null, suffix: string): string {
   margin: 0;
   text-align: right;
   font-weight: 500;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .muted-inline {
@@ -967,19 +1045,22 @@ function formatMetricOrNoData(val: number | null, suffix: string): string {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  padding: var(--space-6);
+  padding: var(--space-5);
   box-shadow: var(--shadow-flat);
+  box-sizing: border-box;
 }
 
 .modal-title {
   margin: 0 0 var(--space-2);
   font-size: var(--text-xl);
+  overflow-wrap: anywhere;
 }
 
 .modal-copy {
   margin: 0 0 var(--space-4);
   font-size: var(--text-sm);
   color: var(--text-secondary);
+  overflow-wrap: anywhere;
 }
 
 .modal-form {
@@ -996,12 +1077,30 @@ function formatMetricOrNoData(val: number | null, suffix: string): string {
 
 .modal-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-2);
   margin-top: var(--space-2);
 }
 
 @media (min-width: 768px) {
+  .filters-card,
+  .state-panel,
+  .drawer-panel,
+  .modal-card {
+    padding: var(--space-6);
+  }
+
+  .audit-header,
+  .pagination-bar {
+    padding: var(--space-4) var(--space-5);
+  }
+
+  .data-table th,
+  .data-table td {
+    padding: var(--space-3) var(--space-4);
+  }
+
   .section-head-row {
     flex-direction: row;
     align-items: center;
@@ -1009,7 +1108,7 @@ function formatMetricOrNoData(val: number | null, suffix: string): string {
   }
 
   .filters-grid {
-    grid-template-columns: 2fr 1fr 1fr;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
   }
 }
 </style>
